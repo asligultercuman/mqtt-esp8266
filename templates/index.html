@@ -3,161 +3,212 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kapı Kontrol Arayüzü</title>
+    <title>Akıllı Kapı Kontrol Sistemi</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body class="bg-gray-100">
     <div class="container mx-auto px-4 py-8">
         <h1 class="text-3xl font-bold text-center mb-8 text-gray-800">
-            <i class="fas fa-door-open mr-3"></i>Akıllı Kapı Kontrol Sistemi
+            <i class="fas fa-door-closed mr-3"></i>Akıllı Kapı Kontrol Sistemi
         </h1>
 
-        <!-- Kapı Durumu -->
-        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h2 class="text-xl font-semibold mb-4">Kapı Durumu</h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="text-center p-4 border rounded-lg">
-                    <div class="text-2xl font-bold" id="doorState">--</div>
-                    <div class="text-gray-600">Durum</div>
-                </div>
-                <div class="text-center p-4 border rounded-lg">
-                    <div class="text-2xl font-bold" id="doorMode">--</div>
-                    <div class="text-gray-600">Mod</div>
-                </div>
-                <div class="text-center p-4 border rounded-lg">
-                    <div class="text-2xl font-bold" id="lastUpdate">--</div>
-                    <div class="text-gray-600">Son Güncelleme</div>
-                </div>
-            </div>
-        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Kapı Durumu -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4">Kapı Durumu</h2>
+                    
+                    <!-- Durum Göstergesi -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <div class="text-center p-4 border rounded-lg" id="statusIndicator">
+                            <div class="text-2xl font-bold" id="doorStatus">--</div>
+                            <div class="text-gray-600">Kapı Durumu</div>
+                        </div>
+                        <div class="text-center p-4 border rounded-lg">
+                            <div class="text-2xl font-bold" id="workingMode">--</div>
+                            <div class="text-gray-600">Çalışma Modu</div>
+                        </div>
+                    </div>
 
-        <!-- Kontrol Butonları -->
-        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h2 class="text-xl font-semibold mb-4">Kontrol</h2>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                <button onclick="sendCommand('open')" 
-                        class="bg-green-500 hover:bg-green-600 text-white py-3 px-4 rounded-lg transition duration-200">
-                    <i class="fas fa-door-open mr-2"></i>Kapıyı Aç
-                </button>
-                <button onclick="sendCommand('close')" 
-                        class="bg-red-500 hover:bg-red-600 text-white py-3 px-4 rounded-lg transition duration-200">
-                    <i class="fas fa-door-closed mr-2"></i>Kapıyı Kapat
-                </button>
-                <button onclick="sendCommand('status')" 
-                        class="bg-blue-500 hover:bg-blue-600 text-white py-3 px-4 rounded-lg transition duration-200">
-                    <i class="fas fa-sync mr-2"></i>Durum Sorgula
-                </button>
-                <button onclick="clearMessages()" 
-                        class="bg-gray-500 hover:bg-gray-600 text-white py-3 px-4 rounded-lg transition duration-200">
-                    <i class="fas fa-trash mr-2"></i>Mesajları Temizle
-                </button>
-            </div>
+                    <!-- Hızlı Kontroller -->
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <button onclick="sendCommand('ac')" 
+                                class="bg-green-500 hover:bg-green-600 text-white py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-door-open mr-2"></i>Kapıyı Aç
+                        </button>
+                        <button onclick="sendCommand('kapat')" 
+                                class="bg-red-500 hover:bg-red-600 text-white py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-door-closed mr-2"></i>Kapıyı Kapat
+                        </button>
+                    </div>
 
-            <!-- Mod Seçimi -->
-            <div class="mt-4">
-                <label class="block text-sm font-medium text-gray-700 mb-2">Kapı Modu</label>
-                <div class="flex space-x-2">
-                    <button onclick="setMode('auto')" 
-                            class="bg-purple-500 hover:bg-purple-600 text-white py-2 px-4 rounded transition duration-200">
-                        <i class="fas fa-robot mr-2"></i>Otomatik
-                    </button>
-                    <button onclick="setMode('manual')" 
-                            class="bg-yellow-500 hover:bg-yellow-600 text-white py-2 px-4 rounded transition duration-200">
-                        <i class="fas fa-hand-paper mr-2"></i>Manuel
-                    </button>
-                    <button onclick="setMode('locked')" 
-                            class="bg-gray-700 hover:bg-gray-800 text-white py-2 px-4 rounded transition duration-200">
-                        <i class="fas fa-lock mr-2"></i>Kilitli
-                    </button>
+                    <!-- Detaylı Ayarlar -->
+                    <div class="space-y-4">
+                        <!-- Çalışma Modu -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Çalışma Modu</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="setMode(1)" 
+                                        class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-3 rounded text-sm">
+                                    Mod 1
+                                </button>
+                                <button onclick="setMode(2)" 
+                                        class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-3 rounded text-sm">
+                                    Mod 2
+                                </button>
+                                <button onclick="setMode(3)" 
+                                        class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-3 rounded text-sm">
+                                    Mod 3
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Hız Ayarı -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Kapı Hızı: <span id="speedValue">50</span>%
+                            </label>
+                            <input type="range" id="speedSlider" min="20" max="100" value="50" 
+                                   onchange="updateSpeed(this.value)"
+                                   class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                            <div class="flex justify-between text-xs text-gray-500">
+                                <span>Yavaş</span>
+                                <span>Hızlı</span>
+                            </div>
+                        </div>
+
+                        <!-- Bekleme Süresi -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Bekleme Süresi: <span id="waitTimeValue">5</span> sn
+                            </label>
+                            <input type="range" id="waitTimeSlider" min="1" max="30" value="5" 
+                                   onchange="updateWaitTime(this.value)"
+                                   class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <!-- Sensör Kontrolleri -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="sensorFree" checked 
+                                           onchange="toggleSensor('serbest', this.checked)"
+                                           class="mr-2">
+                                    <span class="text-sm">Serbest Sensör</span>
+                                </label>
+                            </div>
+                            <div>
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="sensorAuth" checked 
+                                           onchange="toggleSensor('yetkili', this.checked)"
+                                           class="mr-2">
+                                    <span class="text-sm">Yetkili Sensör</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Mesaj Geçmişi -->
-        <div class="bg-white rounded-lg shadow-md p-6">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-xl font-semibold">Mesaj Geçmişi</h2>
-                <span class="text-sm text-gray-500" id="messageCount">0 mesaj</span>
-            </div>
-            <div id="messageContainer" class="space-y-2 max-h-96 overflow-y-auto p-2 border rounded-lg">
-                <div class="text-center text-gray-500 py-4" id="noMessages">
-                    Henüz mesaj yok...
+            <!-- Sistem Bilgisi ve Mesajlar -->
+            <div class="space-y-6">
+                <!-- Sistem Bilgisi -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4">Sistem Bilgisi</h2>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Cihaz ID:</span>
+                            <span id="deviceId">kapi_001</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Son Güncelleme:</span>
+                            <span id="lastUpdate">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Açılma Hızı:</span>
+                            <span id="openSpeed">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Kapanma Hızı:</span>
+                            <span id="closeSpeed">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Bağlantı:</span>
+                            <span id="connectionStatus" class="text-green-600">🟢 Çevrimiçi</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mesaj Geçmişi -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold">Mesaj Geçmişi</h2>
+                        <button onclick="clearMessages()" 
+                                class="bg-gray-500 hover:bg-gray-600 text-white px-3 py-1 rounded text-sm">
+                            Temizle
+                        </button>
+                    </div>
+                    <div id="messageContainer" class="space-y-2 max-h-64 overflow-y-auto text-sm">
+                        <div class="text-center text-gray-500 py-4">Henüz mesaj yok</div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        let messageCount = 0;
-
-        // Sayfa yüklendiğinde durumu güncelle
+        // Sayfa yüklendiğinde
         document.addEventListener('DOMContentLoaded', function() {
             updateStatus();
-            setInterval(updateStatus, 2000); // Her 2 saniyede bir güncelle
+            setInterval(updateStatus, 2000); // 2 saniyede bir güncelle
         });
 
         // Durum güncelleme
         async function updateStatus() {
             try {
-                const response = await fetch('/api/get_status');
+                const response = await fetch('/api/get_door_status');
                 const data = await response.json();
                 
-                // Kapı durumunu güncelle
-                document.getElementById('doorState').textContent = data.door_status.state;
-                document.getElementById('doorMode').textContent = data.door_status.mode;
-                document.getElementById('lastUpdate').textContent = data.door_status.last_update || '--';
+                const door = data.door;
+                
+                // Kapı durumu
+                document.getElementById('doorStatus').textContent = door.durum.toUpperCase();
+                document.getElementById('workingMode').textContent = 'Mod ' + door.calisma_modu;
+                
+                // Durum göstergesi rengi
+                const statusIndicator = document.getElementById('statusIndicator');
+                if (door.durum === 'acik') {
+                    statusIndicator.classList.add('bg-green-100', 'border-green-500');
+                    statusIndicator.classList.remove('bg-red-100', 'border-red-500');
+                } else {
+                    statusIndicator.classList.add('bg-red-100', 'border-red-500');
+                    statusIndicator.classList.remove('bg-green-100', 'border-green-500');
+                }
+                
+                // Sistem bilgisi
+                document.getElementById('deviceId').textContent = 'kapi_001';
+                document.getElementById('lastUpdate').textContent = door.last_seen || '--';
+                document.getElementById('openSpeed').textContent = door.acilma_hizi + '%';
+                document.getElementById('closeSpeed').textContent = door.kapanma_hizi + '%';
+                
+                // Ayarları güncelle
+                document.getElementById('speedSlider').value = door.acilma_hizi;
+                document.getElementById('speedValue').textContent = door.acilma_hizi;
+                document.getElementById('waitTimeSlider').value = door.bekleme_suresi;
+                document.getElementById('waitTimeValue').textContent = door.bekleme_suresi;
+                document.getElementById('sensorFree').checked = door.sensor_serbest;
+                document.getElementById('sensorAuth').checked = door.sensor_yetkili;
                 
                 // Mesajları güncelle
                 updateMessages(data.message_history);
                 
             } catch (error) {
                 console.error('Durum güncelleme hatası:', error);
+                document.getElementById('connectionStatus').textContent = '🔴 Çevrimdışı';
+                document.getElementById('connectionStatus').classList.add('text-red-600');
+                document.getElementById('connectionStatus').classList.remove('text-green-600');
             }
-        }
-
-        // Mesajları güncelle
-        function updateMessages(messages) {
-            const container = document.getElementById('messageContainer');
-            const noMessages = document.getElementById('noMessages');
-            
-            if (messages.length === 0) {
-                noMessages.style.display = 'block';
-                container.innerHTML = '<div class="text-center text-gray-500 py-4">Henüz mesaj yok...</div>';
-                messageCount = 0;
-            } else {
-                noMessages.style.display = 'none';
-                
-                if (messages.length !== messageCount) {
-                    container.innerHTML = '';
-                    messages.forEach(msg => {
-                        const messageDiv = document.createElement('div');
-                        messageDiv.className = `p-3 rounded-lg border-l-4 ${
-                            msg.type === 'success' ? 'bg-green-50 border-green-500' :
-                            msg.type === 'error' ? 'bg-red-50 border-red-500' :
-                            'bg-blue-50 border-blue-500'
-                        }`;
-                        
-                        messageDiv.innerHTML = `
-                            <div class="flex justify-between items-start">
-                                <div class="flex-1">
-                                    <div class="font-medium">${msg.message}</div>
-                                    <div class="text-sm text-gray-500 mt-1">${msg.door_id} • ${msg.timestamp}</div>
-                                </div>
-                                <div class="ml-2">
-                                    ${msg.type === 'success' ? '✅' : 
-                                      msg.type === 'error' ? '❌' : 'ℹ️'}
-                                </div>
-                            </div>
-                        `;
-                        container.appendChild(messageDiv);
-                    });
-                    messageCount = messages.length;
-                    container.scrollTop = container.scrollHeight;
-                }
-            }
-            
-            document.getElementById('messageCount').textContent = `${messageCount} mesaj`;
         }
 
         // Komut gönder
@@ -181,26 +232,52 @@
         }
 
         // Mod ayarla
-        async function setMode(mode) {
-            try {
-                const response = await fetch('/api/send_command', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ 
-                        command: 'set_mode',
-                        mode: mode 
-                    })
-                });
-                
-                const result = await response.json();
-                console.log('Mod ayarlama sonucu:', result);
-                
-            } catch (error) {
-                console.error('Mod ayarlama hatası:', error);
-                alert('Mod ayarlanamadı!');
+        function setMode(mode) {
+            sendCommand('mod', mode);
+        }
+
+        // Hız ayarla
+        function updateSpeed(speed) {
+            document.getElementById('speedValue').textContent = speed;
+            sendCommand('hiz', speed);
+        }
+
+        // Bekleme süresi ayarla
+        function updateWaitTime(time) {
+            document.getElementById('waitTimeValue').textContent = time;
+            sendCommand('bekleme_suresi', time);
+        }
+
+        // Sensör durumunu değiştir
+        function toggleSensor(sensorType, enabled) {
+            sendCommand('sensor', enabled.toString());
+        }
+
+        // Mesajları güncelle
+        function updateMessages(messages) {
+            const container = document.getElementById('messageContainer');
+            
+            if (messages.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-500 py-4">Henüz mesaj yok</div>';
+                return;
             }
+            
+            let html = '';
+            messages.slice().reverse().forEach(msg => {
+                html += `
+                    <div class="p-2 rounded-lg bg-gray-50 border-l-4 border-blue-500">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="font-medium text-xs">${msg.door_id}</div>
+                                <div class="text-xs">${msg.message}</div>
+                                <div class="text-xs text-gray-500 mt-1">${msg.timestamp}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
         }
 
         // Mesajları temizle

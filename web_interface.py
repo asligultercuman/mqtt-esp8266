@@ -4,17 +4,25 @@ import json
 import threading
 from datetime import datetime
 import time
-import os
 
 app = Flask(__name__)
 
-# Mesaj geçmişi
-message_history = []
-door_status = {
-    "state": "kapali",
-    "mode": "auto",
-    "last_update": None
+# Kapı durumu ve mesaj geçmişi
+doors = {
+    "kapi_001": {
+        "durum": "kapali",
+        "calisma_modu": 2,
+        "acilma_hizi": 50,
+        "kapanma_hizi": 50,
+        "bekleme_suresi": 5,
+        "sensor_serbest": True,
+        "sensor_yetkili": True,
+        "last_seen": None,
+        "ip": "0.0.0.0"
+    }
 }
+
+message_history = []
 
 class MQTTHandler:
     def __init__(self):
@@ -24,23 +32,15 @@ class MQTTHandler:
     def setup_mqtt(self):
         self.client.on_connect = self.on_connect
         self.client.on_message = self.on_message
-        try:
-            self.client.connect("localhost", 1883, 60)
-            print("MQTT broker'a bağlanılıyor...")
-        except Exception as e:
-            print(f"MQTT bağlantı hatası: {e}")
+        self.client.connect("broker.emqx.io", 1883, 60)
         
     def on_connect(self, client, userdata, flags, rc):
-        if rc == 0:
-            print("✅ MQTT Broker'a bağlandı")
-            client.subscribe("door/status")
-            client.subscribe("door/notification")
-            client.subscribe("door/heartbeat")
-        else:
-            print(f"❌ MQTT bağlantı hatası: {rc}")
+        print("✅ MQTT Broker'a bağlandı")
+        client.subscribe("kapi/001/status")
+        client.subscribe("kapi/001/heartbeat")
         
     def on_message(self, client, userdata, msg):
-        global door_status, message_history
+        global doors, message_history
         
         try:
             topic = msg.topic
@@ -48,50 +48,46 @@ class MQTTHandler:
             data = json.loads(payload)
             
             timestamp = datetime.now().strftime("%H:%M:%S")
+            door_id = data.get("cihaz_id", "kapi_001")
             
-            if topic == "door/notification":
-                # Bildirim mesajı
-                message = {
-                    "timestamp": timestamp,
-                    "type": data.get("type", "info"),
-                    "message": data.get("message", ""),
-                    "door_id": data.get("door_id", "")
-                }
-                message_history.append(message)
-                # Son 50 mesajı tut
-                if len(message_history) > 50:
-                    message_history.pop(0)
-                    
-                print(f"📢 Bildirim: {message['message']}")
-                
-            elif topic == "door/status":
+            if topic == "kapi/001/status":
                 # Kapı durumu güncelleme
-                door_status.update({
-                    "state": data.get("state", "unknown"),
-                    "mode": data.get("mode", "auto"),
-                    "last_update": timestamp
-                })
-                print(f"🚪 Durum güncellendi: {door_status['state']}")
-                
+                if door_id in doors:
+                    doors[door_id].update({
+                        "durum": data.get("durum", "kapali"),
+                        "calisma_modu": data.get("calisma_modu", 2),
+                        "acilma_hizi": data.get("acilma_hizi", 50),
+                        "kapanma_hizi": data.get("kapanma_hizi", 50),
+                        "bekleme_suresi": data.get("bekleme_suresi", 5),
+                        "sensor_serbest": data.get("sensor_serbest", True),
+                        "sensor_yetkili": data.get("sensor_yetkili", True),
+                        "last_seen": timestamp
+                    })
+                    
+                    # Mesaj geçmişine ekle
+                    message = {
+                        "timestamp": timestamp,
+                        "door_id": door_id,
+                        "message": f"Durum güncellendi: {data.get('durum')}",
+                        "type": "status"
+                    }
+                    message_history.append(message)
+                    
+            elif topic == "kapi/001/heartbeat":
+                # Heartbeat güncelleme
+                if door_id in doors:
+                    doors[door_id]["last_seen"] = timestamp
+                    
         except Exception as e:
             print("❌ Mesaj işleme hatası:", e)
             
-    def send_command(self, command, mode=None):
-        payload = {
-            "door_id": "door_001",
-            "command": command,
-            "timestamp": time.time()
-        }
-        if mode:
-            payload["mode"] = mode
+    def send_command(self, command, value=None):
+        payload = {"komut": command}
+        if value is not None:
+            payload["deger"] = value
             
-        try:
-            self.client.publish("door/command", json.dumps(payload))
-            print(f"📤 Komut gönderildi: {command}")
-            return True
-        except Exception as e:
-            print(f"❌ Komut gönderme hatası: {e}")
-            return False
+        self.client.publish("kapi/001/komut", json.dumps(payload))
+        print(f"📤 Komut gönderildi: {command} -> {value}")
 
 # MQTT handler'ı başlat
 mqtt_handler = MQTTHandler()
@@ -100,26 +96,24 @@ mqtt_handler = MQTTHandler()
 def index():
     return render_template('index.html')
 
+# API Routes
 @app.route('/api/send_command', methods=['POST'])
 def api_send_command():
     data = request.json
     command = data.get('command')
-    mode = data.get('mode')
+    value = data.get('value')
     
     if command:
-        success = mqtt_handler.send_command(command, mode)
-        if success:
-            return jsonify({"status": "success", "message": "Komut gönderildi"})
-        else:
-            return jsonify({"status": "error", "message": "Komut gönderilemedi"})
+        mqtt_handler.send_command(command, value)
+        return jsonify({"status": "success", "message": "Komut gönderildi"})
     else:
         return jsonify({"status": "error", "message": "Geçersiz komut"})
 
-@app.route('/api/get_status')
-def api_get_status():
+@app.route('/api/get_door_status')
+def api_get_door_status():
     return jsonify({
-        "door_status": door_status,
-        "message_history": message_history[-20:]  # Son 20 mesaj
+        "door": doors.get("kapi_001", {}),
+        "message_history": message_history[-10:]  # Son 10 mesaj
     })
 
 @app.route('/api/clear_messages')
@@ -128,23 +122,8 @@ def api_clear_messages():
     message_history.clear()
     return jsonify({"status": "success", "message": "Mesaj geçmişi temizlendi"})
 
-@app.route('/api/test_command')
-def api_test_command():
-    """Test için hızlı komutlar"""
-    test_message = {
-        "timestamp": datetime.now().strftime("%H:%M:%S"),
-        "type": "success",
-        "message": "✅ Test: Kapı başarıyla açıldı",
-        "door_id": "door_001"
-    }
-    message_history.append(test_message)
-    return jsonify({"status": "success", "message": "Test mesajı eklendi"})
-
 def start_mqtt_loop():
-    try:
-        mqtt_handler.client.loop_forever()
-    except Exception as e:
-        print(f"MQTT loop hatası: {e}")
+    mqtt_handler.client.loop_forever()
 
 if __name__ == '__main__':
     # MQTT loop'u arka planda başlat
@@ -152,9 +131,6 @@ if __name__ == '__main__':
     mqtt_thread.daemon = True
     mqtt_thread.start()
     
-    print("🚀 Flask uygulaması başlatılıyor...")
-    print("📧 Web arayüzü: http://localhost:5000")
-    print("⏹️  Durdurmak için Ctrl+C")
-    
-    # Flask uygulamasını başlat
+    print("🚀 Web Arayüzü Başlatılıyor...")
+    print("📧 http://localhost:5000")
     app.run(debug=True, host='0.0.0.0', port=5000, use_reloader=False)
