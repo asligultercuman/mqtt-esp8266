@@ -1,406 +1,376 @@
-import machine
+# main.py — MicroPython MQTT Kapi Sistemi (OLED DÜZELTİLDİ)
+import network
 import time
 import json
 from umqtt.simple import MQTTClient
-import ubinascii
-import network
-from machine import Pin, I2C
+from machine import Pin, SoftI2C
 import ssd1306
 
-# WiFi Ayarları
-WIFI_SSID = "WiFi_Adi"
-WIFI_PASSWORD = "WiFi_Sifre"
+# WiFi ayarları
+WIFI_SSID = "wifi-adi"
+WIFI_PASSWORD = "sifre"
 
-# MQTT Ayarları - LOCAL broker
-MQTT_BROKER = "192.168.1.100"  # veya "localhost" yerine PC IP'si
+# MQTT ayarları - PUBLIC BROKER KULLANIN
+MQTT_BROKER = "broker.emqx.io"
 MQTT_PORT = 1883
-MQTT_CLIENT_ID = "kapi_001_" + ubinascii.hexlify(machine.unique_id()).decode()
+CLIENT_ID = "nodemcu_kapi_001"
+TOPIC_STATUS = "kapi/001/status"
+TOPIC_COMMAND = "kapi/001/komut"
 
-# MQTT Topic'leri
-TOPIC_COMMAND = b"door/command"
-TOPIC_STATUS = b"door/status"
-TOPIC_NOTIFICATION = b"door/notification"
-
-# OLED Ekran Ayarları
+# ======= KALICI AYAR VE OLED SABİTLERİ =======
+CONFIG_FILE = "config.json" # Kalıcı ayar dosyası
+I2C_SCL_PIN = 5 # D1
+I2C_SDA_PIN = 4 # D2
 OLED_WIDTH = 128
 OLED_HEIGHT = 64
-OLED_I2C_ADDR = 0x3c
+# =======================================
 
-# I2C Pinleri (SDA=D2, SCL=D1)
-try:
-    i2c = I2C(scl=Pin(5), sda=Pin(4))  # D1=SCL, D2=SDA
-    oled = ssd1306.SSD1306_I2C(OLED_WIDTH, OLED_HEIGHT, i2c, addr=OLED_I2C_ADDR)
-    print("OLED ekran baslatildi")
-except Exception as e:
-    print("OLED hatasi:", e)
-    oled = None
+# LED pin
+led = Pin(2, Pin.OUT)  # NodeMCU built-in LED
 
-class DoorState:
-    CLOSED = "kapali"
-    OPEN = "acik"
-    OPENING = "aciliyor"
-    CLOSING = "kapaniyor"
-    ERROR = "hata"
+# Kapı durumu verisi (varsayılanlar)
+door_status = {
+    "cihaz_id": "kapi_001",
+    "calisma_modu": 2,
+    "acilma_hizi": 50,
+    "kapanma_hizi": 50,
+    "bekleme_suresi": 5,
+    "durum": "kapali", # 'acik' veya 'kapali' (Bu kalıcı olmaz)
+    "sensor_serbest": True,
+    "sensor_yetkili": True
+}
 
-class DisplayManager:
-    def __init__(self, oled_display):
-        self.oled = oled_display
-        self.start_time = time.time()
-        self.clear_display()
-        
-    def clear_display(self):
-        if self.oled:
-            self.oled.fill(0)
-            self.oled.show()
-        
-    def get_current_time(self):
-        current_seconds = int(time.time() - self.start_time)
-        hours = (current_seconds // 3600) % 24
-        minutes = (current_seconds // 60) % 60
-        seconds = current_seconds % 60
-        return "{:02d}:{:02d}:{:02d}".format(hours, minutes, seconds)
-        
-    def show_door_status(self, door_id, state, mode, message=""):
-        if not self.oled:
-            print(f"OLED: {door_id} - {state} - {mode} - {message}")
-            return
-            
-        self.oled.fill(0)
-        
-        # Başlık
-        self.oled.text("AKILLI KAPI", 15, 0)
-        self.oled.hline(0, 10, 128, 1)
-        
-        # Kapı ID
-        self.oled.text("KAPI: " + door_id, 0, 15)
-        
-        # Durum
-        status_text = "DURUM: " + state.upper()
-        self.oled.text(status_text, 0, 25)
-        
-        # Mod
-        mode_text = "MOD: " + mode.upper()
-        self.oled.text(mode_text, 0, 35)
-        
-        # Mesaj (varsa)
-        if message:
-            if len(message) > 21:
-                message = message[:21]
-            self.oled.text(message, 0, 45)
-        
-        # Alt çizgi
-        self.oled.hline(0, 55, 128, 1)
-        
-        # Zaman
-        time_text = self.get_current_time()
-        self.oled.text(time_text, 70, 56)
-        
-        self.oled.show()
-        
-    def show_connection_status(self, status, ip_address="", mqtt_status=""):
-        if not self.oled:
-            print(f"CONN: {status} - IP: {ip_address} - MQTT: {mqtt_status}")
-            return
-            
-        self.oled.fill(0)
-        self.oled.text("BAGLANTI DURUMU", 5, 0)
-        self.oled.hline(0, 10, 128, 1)
-        
-        if status == "connecting":
-            self.oled.text("WiFi Baglaniyor", 0, 20)
-        elif status == "connected":
-            self.oled.text("WiFi: BAGLANDI", 0, 20)
-            if ip_address:
-                short_ip = ip_address[-12:]
-                self.oled.text("IP:" + short_ip, 0, 30)
-        elif status == "error":
-            self.oled.text("WiFi HATASI!", 0, 20)
-            
-        if mqtt_status:
-            self.oled.text("MQTT: " + mqtt_status, 0, 45)
-        else:
-            self.oled.text("MQTT: TEST", 0, 45)
-            
-        self.oled.show()
+# -------- KALICI AYAR FONKSİYONLARI --------
 
-class DoorController:
-    def __init__(self, door_id, display_manager):
-        self.door_id = door_id
-        self.display = display_manager
-        self.state = DoorState.CLOSED
-        self.mode = "auto"
-        
-        # GPIO Pinleri
-        self.led = machine.Pin(2, machine.Pin.OUT)
-        self.led.on()
-        
-        self.update_display("Sistem baslatildi")
-        
-    def update_display(self, message=""):
-        self.display.show_door_status(self.door_id, self.state, self.mode, message)
-        
-    def open_door(self):
-        if self.state != DoorState.OPEN:
-            self.state = DoorState.OPENING
-            self.update_display("Kapi aciliyor...")
+def load_config():
+    """Ayarları config.json dosyasından yükler."""
+    global door_status
+    try:
+        with open(CONFIG_FILE, 'r') as f:
+            loaded_data = json.load(f)
             
-            self.led.off()
-            time.sleep(1)
+            # Sadece kalıcı olması gereken ayarları mevcut duruma birleştir
+            for key in ["calisma_modu", "acilma_hizi", "kapanma_hizi", "bekleme_suresi", "sensor_serbest", "sensor_yetkili"]:
+                if key in loaded_data:
+                    door_status[key] = loaded_data[key]
             
-            self.state = DoorState.OPEN
-            self.update_display("Kapi ACILDI")
-            return True
-        return False
+            print(f"✅ Ayarlar {CONFIG_FILE} dosyasından yüklendi.")
+    except Exception as e:
+        print(f"❌ Ayar dosyası yüklenemedi, varsayılanlar kullanılıyor: {e}")
         
-    def close_door(self):
-        if self.state != DoorState.CLOSED:
-            self.state = DoorState.CLOSING
-            self.update_display("Kapi kapaniyor...")
-            
-            self.led.on()
-            time.sleep(1)
-            
-            self.state = DoorState.CLOSED
-            self.update_display("Kapi KAPALI")
-            return True
-        return False
-        
-    def set_mode(self, new_mode):
-        if new_mode in ["auto", "manual", "locked"]:
-            self.mode = new_mode
-            self.update_display(f"Mod: {new_mode}")
-            return True
-        return False
-        
-    def get_status(self):
-        return {
-            "door_id": self.door_id,
-            "state": self.state,
-            "mode": self.mode,
-            "timestamp": time.time()
+def save_config():
+    """Kalıcı ayarları config.json dosyasına kaydeder."""
+    try:
+        # Sadece kalıcı olması gereken ayarları kaydet
+        config_to_save = {
+            "calisma_modu": door_status["calisma_modu"],
+            "acilma_hizi": door_status["acilma_hizi"],
+            "kapanma_hizi": door_status["kapanma_hizi"],
+            "bekleme_suresi": door_status["bekleme_suresi"],
+            "sensor_serbest": door_status["sensor_serbest"],
+            "sensor_yetkili": door_status["sensor_yetkili"]
         }
+        with open(CONFIG_FILE, 'w') as f:
+            json.dump(config_to_save, f)
+        print(f"💾 Ayarlar {CONFIG_FILE} dosyasına kaydedildi.")
+    except Exception as e:
+        print(f"❌ Ayarlar kaydedilemedi: {e}")
 
-class MQTTManager:
-    def __init__(self):
-        self.client = None
-        self.display = DisplayManager(oled)
-        self.door = DoorController("door_001", self.display)
-        self.is_connected = False
+# -------- OLED Başlatma ve Durum Güncelleme --------
+oled = None
+def oled_init():
+    global oled
+    try:
+        # Doğru pinlerle I2C başlat
+        i2c = SoftI2C(scl=Pin(I2C_SCL_PIN), sda=Pin(I2C_SDA_PIN))
+        # OLED ekranı başlat
+        oled = ssd1306.SSD1306_I2C(OLED_WIDTH, OLED_HEIGHT, i2c, addr=0x3c) 
+        print("✅ OLED başlatıldı (SCL:{} SDA:{})".format(I2C_SCL_PIN, I2C_SDA_PIN))
         
-    def connect_wifi(self):
-        self.display.show_connection_status("connecting", mqtt_status="BEKLENIYOR")
+        # Başlangıç mesajını göster
+        oled.fill(0)
+        oled.text("SISTEM", 40, 10)
+        oled.text("BASLATILIYOR", 20, 25)
+        oled.text("...", 55, 40)
+        oled.show()
         
-        wlan = network.WLAN(network.STA_IF)
-        wlan.active(True)
+        return True
+    except Exception as e:
+        print("❌ OLED başlatma hatası:", e)
+        oled = None
+        return False
+
+def oled_display_status():
+    """Door_status sözlüğündeki bilgilere göre OLED ekranı günceller."""
+    if oled is None:
+        print("❌ OLED yok, ekran güncellenemiyor")
+        return
+    
+    try:
+        oled.fill(0) # Ekranı temizle
         
-        if not wlan.isconnected():
-            print('WiFi baglaniyor...')
-            wlan.connect(WIFI_SSID, WIFI_PASSWORD)
-            
-            for i in range(20):
-                if wlan.isconnected():
-                    break
-                time.sleep(1)
-                print(f'WiFi baglanti deneme {i+1}/20')
-                
-        if wlan.isconnected():
-            ip = wlan.ifconfig()[0]
-            print('WiFi Baglandi:', ip)
-            self.display.show_connection_status("connected", ip, "BAGLANIYOR")
-            return True
-        else:
-            print('WiFi baglanti hatasi!')
-            self.display.show_connection_status("error", mqtt_status="WiFi HATASI")
-            return False
-            
-    def mqtt_callback(self, topic, msg):
-        try:
-            topic_str = topic.decode('utf-8')
-            message = msg.decode('utf-8')
-            
-            print(f"📨 MQTT Mesaji Alindi: {topic_str} -> {message}")
-            self.door.update_display("Komut alindi!")
-            
-            if topic_str == "door/command":
-                data = json.loads(message)
-                self.process_command(data)
-                
-        except Exception as e:
-            print("❌ MQTT Callback Hatasi:", e)
-            self.door.update_display("Komut hatasi!")
-            
-    def process_command(self, data):
-        command = data.get("command")
-        door_id = data.get("door_id")
+        # 1. Satır: Başlık ve ID
+        oled.text("KAPI:{}".format(door_status["cihaz_id"]), 0, 0)
         
-        print(f"🔧 Komut isleniyor: {command} -> {door_id}")
+        # 2. Satır: Ana Durum (Büyük Harfle)
+        durum = door_status["durum"].upper()
+        oled.text("DURUM: {}".format(durum), 0, 12)
         
-        if door_id != self.door.door_id:
-            print(f"❌ Yanlis kapi: {door_id}")
-            return
-            
-        if command == "open":
-            print("🚪 Ac komutu alindi")
-            if self.door.open_door():
-                self.publish_notification("✅ Kapi acildi", "success")
-            else:
-                self.publish_notification("⚠️ Kapi zaten acik", "info")
-                
-        elif command == "close":
-            print("🚪 Kapa komutu alindi")
-            if self.door.close_door():
-                self.publish_notification("✅ Kapi kapandi", "success")
-            else:
-                self.publish_notification("⚠️ Kapi zaten kapali", "info")
-                
-        elif command == "set_mode":
-            mode = data.get("mode", "auto")
-            print(f"🔧 Mod degistir: {mode}")
-            if self.door.set_mode(mode):
-                self.publish_notification(f"🔧 Mod: {mode}", "success")
-            else:
-                self.publish_notification("❌ Mod hatasi", "error")
-                
-        elif command == "status":
-            print("📊 Durum sorgusu")
-            self.publish_status()
-            
-        print("✅ Komut islendi")
+        # 3. Satır: Çalışma Modu
+        mod_text = "MOD: {}".format(door_status["calisma_modu"])
+        oled.text(mod_text, 0, 24)
         
-    def publish_notification(self, message, result_type="info"):
-        notification = {
-            "door_id": self.door.door_id,
-            "message": message,
-            "type": result_type,
-            "timestamp": time.time()
-        }
-        try:
-            self.client.publish(TOPIC_NOTIFICATION, json.dumps(notification))
-            print(f"📢 Bildirim gonderildi: {message}")
-        except Exception as e:
-            print(f"❌ Bildirim gonderilemedi: {e}")
+        # 4. Satır: Hız ve Bekleme
+        hiz_text = "HIZ: %{}".format(door_status["acilma_hizi"])
+        oled.text(hiz_text, 0, 36)
         
-    def publish_status(self):
-        status = self.door.get_status()
-        try:
-            self.client.publish(TOPIC_STATUS, json.dumps(status))
-            print(f"📊 Durum gonderildi: {status}")
-        except Exception as e:
-            print(f"❌ Durum gonderilemedi: {e}")
+        # 5. Satır: Bekleme Süresi
+        bekleme_text = "SURE: {}sn".format(door_status["bekleme_suresi"])
+        oled.text(bekleme_text, 0, 48)
+
+        oled.show()
+        print("✅ OLED güncellendi: Durum={}, Mod={}".format(durum, door_status["calisma_modu"]))
         
-    def connect_mqtt(self):
-        print(f"🔗 MQTT Broker'a baglaniyor: {MQTT_BROKER}:{MQTT_PORT}")
-        self.display.show_connection_status("connected", "", "BAGLANIYOR...")
+    except Exception as e:
+        print("❌ OLED güncelleme hatası:", e)
+
+# -------- WiFi bağlantısı (OLED Entegrasyonu) --------
+def connect_wifi():
+    wlan = network.WLAN(network.STA_IF)
+    wlan.active(True)
+    
+    if oled:
+        oled.fill(0)
+        oled.text("WiFi", 50, 10)
+        oled.text("BAGLANIYOR", 25, 25)
+        oled.text("...", 55, 40)
+        oled.show()
+    
+    if not wlan.isconnected():
+        print('WiFi baglaniyor...')
+        wlan.connect(WIFI_SSID, WIFI_PASSWORD)
         
-        try:
-            self.client = MQTTClient(MQTT_CLIENT_ID, MQTT_BROKER, port=MQTT_PORT, keepalive=30)
-            self.client.set_callback(self.mqtt_callback)
-            
-            print("🔌 MQTT Client olusturuldu, baglanti deneniyor...")
-            self.client.connect()
-            print("✅ MQTT Broker'a baglandi")
-            
-            self.client.subscribe(TOPIC_COMMAND)
-            print("✅ Komut topic'ine abone olundu")
-            
-            self.is_connected = True
-            self.display.show_connection_status("connected", "", "BAGLANDI ✓")
-            self.door.update_display("MQTT HAZIR ✓")
-            
-            # Test mesajı gönder
-            self.publish_notification("🔌 MQTT baglantisi kuruldu", "system")
-            return True
-            
-        except Exception as e:
-            self.is_connected = False
-            error_msg = f"MQTT HATASI: {str(e)}"
-            print(f"❌ {error_msg}")
-            self.display.show_connection_status("connected", "", "HATA!")
-            self.door.update_display("MQTT HATASI")
-            return False
-            
-    def check_connection(self):
-        try:
-            self.client.ping()
-            return True
-        except:
-            return False
-            
-    def send_heartbeat(self):
-        if self.is_connected:
-            heartbeat = {
-                "door_id": self.door.door_id,
-                "type": "heartbeat",
-                "state": self.door.state,
-                "timestamp": time.time()
-            }
-            try:
-                self.client.publish(b"door/heartbeat", json.dumps(heartbeat))
-                print("💓 Heartbeat gonderildi")
-            except Exception as e:
-                print(f"❌ Heartbeat gonderilemedi: {e}")
-                self.is_connected = False
-                
-    def run(self):
-        print("🚀 Akilli Kapi Sistemi Baslatiliyor...")
-        
-        # Başlangıç ekranı
-        self.display.show_door_status("SISTEM", "BASLATILIYOR", "...", "Lutfen bekleyin")
-        time.sleep(2)
-        
-        # WiFi bağlantısı
-        if not self.connect_wifi():
-            print("❌ WiFi baglantisi basarisiz")
-            return
-            
-        # MQTT bağlantısı - 3 kez dene
-        for attempt in range(3):
-            print(f"🔗 MQTT baglanti denemesi {attempt + 1}/3")
-            if self.connect_mqtt():
+        for i in range(20):
+            if wlan.isconnected():
                 break
-            time.sleep(3)
-        else:
-            print("❌ Tum MQTT baglanti denemeleri basarisiz")
-            self.door.update_display("MQTT YOK")
-            # MQTT olmadan da çalışmaya devam et
-            self.door.update_display("KOMUT BEKLENIYOR")
+            time.sleep(0.5)
+            
+    if wlan.isconnected():
+        print('\n✅ WiFi baglandi!')
+        ip = wlan.ifconfig()[0]
+        print('IP:', ip)
+        led.on() # WiFi bağlandığında LED söner (NodeMCU için ters)
         
-        print("✅ Sistem baslatildi, ana dongu basliyor...")
+        if oled:
+            oled.fill(0)
+            oled.text("WiFi BAGLANDI", 10, 10)
+            oled.text("IP:", 0, 25)
+            oled.text(ip, 0, 37)
+            oled.text("MQTT'ye BAGLAN", 0, 50)
+            oled.show()
+            time.sleep(2) # IP'yi göster
         
-        last_heartbeat = 0
-        last_connection_check = 0
-        heartbeat_interval = 10
-        connection_check_interval = 5
-        
-        while True:
-            try:
-                # MQTT mesajlarını kontrol et
-                if self.is_connected:
-                    self.client.check_msg()
-                
-                current_time = time.time()
-                
-                # Bağlantı kontrolü
-                if current_time - last_connection_check >= connection_check_interval:
-                    if self.is_connected and not self.check_connection():
-                        print("❌ MQTT baglantisi koptu, yeniden baglaniyor...")
-                        self.is_connected = False
-                        self.connect_mqtt()
-                    last_connection_check = current_time
-                
-                # Heartbeat gönder
-                if current_time - last_heartbeat >= heartbeat_interval:
-                    self.send_heartbeat()
-                    last_heartbeat = current_time
-                
-                time.sleep(0.5)
-                
-            except Exception as e:
-                print(f"❌ Ana dongu hatasi: {e}")
-                self.door.update_display("SISTEM HATASI")
-                time.sleep(5)
+        oled_display_status() # Normal duruma geç
+        return True
+    else:
+        print('\n❌ WiFi baglanamadi!')
+        led.off()
+        if oled:
+             oled.fill(0)
+             oled.text("WiFi HATA!", 30, 20)
+             oled.text("Baglanamadi", 20, 35)
+             oled.show()
+        return False
 
-# Uygulamayı başlat
+# -------- MQTT callback (OLED Güncelleme Eklendi) --------
+def mqtt_callback(topic, msg):
+    print("📨 MQTT Mesaji:", topic, msg)
+    
+    try:
+        message_str = msg.decode('utf-8')
+        
+        # JSON formatını çöz
+        if message_str.startswith('{') and message_str.endswith('}'):
+            message = json.loads(message_str)
+        elif 'ac' in message_str:
+            message = {'komut': 'ac'}
+        elif 'kapat' in message_str:
+            message = {'komut': 'kapat'}
+        else:
+            print("❌ Bilinmeyen mesaj formatı")
+            return
+            
+        komut = message.get("komut")
+        deger = message.get("deger")
+        
+        print(f"🎛️ Komut: {komut}, Değer: {deger}")
+        
+        # 1. Durum Komutları (Kalıcı değil)
+        if komut == "ac":
+            door_status["durum"] = "acik"
+            led.off()
+            print("🚪 Kapi ACILDI")
+            
+        elif komut == "kapat":
+            door_status["durum"] = "kapali"
+            led.on()
+            print("🚪 Kapi KAPANDI")
+        
+        # 2. Ayar Komutları (Kalıcı olmalı)
+        elif komut == "mod" and deger is not None:
+             door_status["calisma_modu"] = int(deger)
+             print(f"🔧 Mod degistirildi: {deger}")
+             save_config() # Kalıcı kaydet
+        
+        # Hız ayar komutu
+        elif komut == "hiz" and deger is not None:
+             door_status["acilma_hizi"] = int(deger)
+             door_status["kapanma_hizi"] = int(deger)
+             print(f"🏎️ Hız degistirildi: {deger}")
+             save_config() # Kalıcı kaydet
+        
+        # Bekleme süresi komutu
+        elif komut == "bekleme_suresi" and deger is not None:
+             door_status["bekleme_suresi"] = int(deger)
+             print(f"⏱️ Bekleme süresi degistirildi: {deger}")
+             save_config() # Kalıcı kaydet
+        
+        # Sensor enable/disable komutu
+        elif komut == "sensor" and deger is not None:
+             is_enabled = deger.lower() == 'true'
+             door_status["sensor_serbest"] = is_enabled
+             door_status["sensor_yetkili"] = is_enabled
+             print(f"🚨 Sensor durumu degistirildi: {deger}")
+             save_config() # Kalıcı kaydet
+            
+        # 💥 ÖNEMLİ: OLED'i her komuttan sonra güncelle!
+        oled_display_status()
+        
+        # Durumu MQTT'ye gönder
+        send_door_status()
+            
+    except Exception as e:
+        print("❌ Mesaj isleme hatasi:", e)
+        if oled:
+            oled.fill(0)
+            oled.text("KOMUT HATASI", 10, 25)
+            oled.show()
+
+# Kapı durumunu MQTT'ye gönder
+def send_door_status():
+    try:
+        message = json.dumps(door_status)
+        client.publish(TOPIC_STATUS, message)
+        print("📤 Durum gonderildi:", message)
+    except Exception as e:
+        print("❌ Durum gonderilemedi:", e)
+
+# MQTT bağlantısı
+def connect_mqtt():
+    global client
+    
+    try:
+        client = MQTTClient(CLIENT_ID, MQTT_BROKER, port=MQTT_PORT)
+        client.set_callback(mqtt_callback)
+        client.connect()
+        client.subscribe(TOPIC_COMMAND)
+        print(f"✅ MQTT baglandi! Topic: {TOPIC_COMMAND}")
+        
+        # Bağlantı başarılı mesajı
+        if oled:
+            oled.fill(0)
+            oled.text("MQTT BAGLANDI", 10, 20)
+            oled.text("KOMUT BEKLENIYOR", 5, 35)
+            oled.show()
+            time.sleep(2)
+        
+        send_door_status()
+        oled_display_status() # Normal duruma geç
+        return True
+        
+    except Exception as e:
+        print("❌ MQTT baglanti hatasi:", e)
+        if oled:
+            oled.fill(0)
+            oled.text("MQTT HATASI", 20, 25)
+            oled.text(str(e)[:20], 0, 40)
+            oled.show()
+        return False
+
+# Ana program
+def main():
+    print("🚀 NodeMCU MQTT Kapi Sistemi Baslatiliyor...")
+    
+    # Ayarları yükle
+    load_config() 
+    
+    # OLED'i başlat 
+    oled_init()
+        
+    # WiFi bağlan
+    if not connect_wifi():
+        return
+    
+    # MQTT bağlan
+    if not connect_mqtt():
+        return
+    
+    print("✅ Sistem hazir! MQTT komutlarini bekliyor...")
+    
+    # Sonsuz döngü
+    last_heartbeat = time.time()
+    heartbeat_interval = 30 # 30 saniyede bir heartbeat
+    last_display_update = time.time()
+    display_update_interval = 5 # 5 saniyede bir OLED güncelle
+    
+    while True:
+        try:
+            # MQTT mesajlarını kontrol et
+            client.check_msg()
+            
+            current_time = time.time()
+            
+            # Periyodik OLED güncelleme (bağlantı koparsa)
+            if current_time - last_display_update > display_update_interval:
+                oled_display_status()
+                last_display_update = current_time
+            
+            # Heartbeat gönder
+            if current_time - last_heartbeat > heartbeat_interval:
+                heartbeat_msg = json.dumps({
+                    "cihaz_id": "kapi_001",
+                    "heartbeat": current_time,
+                    "durum": "calisiyor",
+                    "kapi_durumu": door_status["durum"],
+                    "calisma_modu": door_status["calisma_modu"]
+                })
+                client.publish("kapi/001/heartbeat", heartbeat_msg)
+                print("💓 Heartbeat gonderildi")
+                last_heartbeat = current_time
+            
+            time.sleep(0.1)
+            
+        except Exception as e:
+            print("❌ Ana dongu hatasi:", e)
+            
+            # OLED'de hata göster
+            if oled:
+                oled.fill(0)
+                oled.text("SISTEM HATASI", 10, 20)
+                oled.text("Yeniden baglaniyor", 0, 35)
+                oled.show()
+            
+            time.sleep(5)
+            
+            # Yeniden bağlanmayı dene
+            try:
+                client.connect()
+                client.subscribe(TOPIC_COMMAND)
+                print("✅ Yeniden baglandi")
+                oled_display_status()
+            except:
+                print("❌ Yeniden baglanamadi")
+
+# Programı başlat
 if __name__ == "__main__":
-    mqtt_manager = MQTTManager()
-    mqtt_manager.run()
+    main()
