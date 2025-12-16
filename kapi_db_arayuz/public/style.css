@@ -1,0 +1,426 @@
+/* --- RENKLER & GENEL --- */
+:root {
+    --neon-green: #39ff14;
+    --neon-blue: #00f3ff;
+    --neon-red: #ff073a;
+    --neon-purple: #bc13fe;
+    --neon-orange: #ff9e00;
+    --dark-bg: rgba(12, 12, 12, 0.9);
+    --card-bg: rgba(20, 20, 30, 0.6);
+    --text-main: #ffffff;
+    --text-muted: #a0a0a0;
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', 'Roboto', sans-serif;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.8), rgba(0,0,0,0.9)), url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=2070&auto=format&fit=crop') center/cover fixed;
+    color: var(--text-main);
+    min-height: 100vh;
+}
+
+/* --- LOADER --- */
+#app-loader {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: #0c0c0c; z-index: 9999;
+    display: flex; justify-content: center; align-items: center; flex-direction: column;
+}
+.loader-spinner {
+    width: 50px; height: 50px;
+    border: 5px solid rgba(0, 243, 255, 0.2);
+    border-top: 5px solid #00f3ff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+#app-loader h3 {
+    color: #00f3ff; font-family: sans-serif; margin-top: 20px; letter-spacing: 2px;
+}
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+/* --- AUTH --- */
+.auth-wrapper { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(10px); background: rgba(0,0,0,0.7); }
+.auth-container { width: 100%; max-width: 420px; padding: 36px; background: rgba(20,20,25,0.95); border: 1px solid var(--neon-blue); border-radius: 14px; box-shadow: 0 0 30px rgba(0,243,255,0.12); text-align: center; }
+input, select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #333; background: #0f0f12; color: white; box-sizing: border-box; }
+button { cursor: pointer; padding: 12px; border-radius: 8px; border: none; font-weight: 700; text-transform: uppercase; }
+.btn-primary { background: var(--neon-blue); color: #000; border: 2px solid var(--neon-blue); }
+.btn-secondary { background: #333; color: #fff; }
+.btn-danger { background: var(--neon-red); color: white; border: 2px solid var(--neon-red); }
+.btn-success { background: var(--neon-green); color: black; border: 2px solid var(--neon-green); }
+.btn-card-action { padding: 10px; border-radius: 8px; border: 1px solid var(--neon-blue); background: rgba(0,243,255,0.06); color: var(--neon-blue); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.link { color: #aaa; font-size: 0.9rem; cursor: pointer; display: inline-block; margin-top: 8px; }
+
+/* --- DASHBOARD --- */
+.main-content { max-width: 1200px; margin: 40px auto; padding: 28px; background: var(--dark-bg); border-radius: 18px; display: none; border: 1px solid rgba(255,255,255,0.06); backdrop-filter: blur(8px); min-height: 70vh; }
+h1 { text-align: center; margin: 0 0 20px 0; letter-spacing: 1px; }
+.header-info { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+.dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 10px; }
+.dash-card { background: var(--card-bg); padding: 30px 20px; border-radius: 14px; text-align: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.06); }
+.dash-card i { font-size: 36px; color: var(--neon-blue); margin-bottom: 10px; }
+
+/* --- KAPI KARTLARI --- */
+.door-list { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
+.door-card { width: 300px; background: var(--card-bg); padding: 18px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; gap: 10px; }
+.door-header { display: flex; justify-content: space-between; align-items: center; }
+.door-name { font-weight: 700; font-size: 1.1rem; }
+.status-icon-container { font-size: 3.2rem; text-align: center; margin: 6px 0; }
+.status-text-big { text-transform: uppercase; text-align: center; font-weight: 700; }
+.settings-panel { background: rgba(0,0,0,0.28); padding: 12px; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.06); }
+.sensor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.checkbox-item { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 6px; background: rgba(255,255,255,0.03); font-size: 0.85rem; }
+
+/* --- MOD STILLERI --- */
+.mode-auto { border-color: var(--neon-blue) !important; box-shadow: 0 0 12px rgba(0,243,255,0.06); }
+.mode-manual { border-color: var(--neon-orange) !important; box-shadow: 0 0 12px rgba(255,158,0,0.06); }
+.mode-free { border-color: var(--neon-green) !important; box-shadow: 0 0 12px rgba(57,255,20,0.05); }
+.mode-passive { border-color: var(--neon-red) !important; box-shadow: 0 0 12px rgba(255,7,58,0.05); }
+.mode-test { border-color: var(--neon-purple) !important; box-shadow: 0 0 12px rgba(188,19,254,0.05); }
+
+/* --- MODAL --- */
+.modal { display: none; position: fixed; inset: 0; z-index: 4000; align-items: center; justify-content: center; background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); }
+.modal-content { background: #111; border: 1px solid var(--neon-blue); padding: 20px; border-radius: 12px; max-width: 900px; width: 94%; max-height: 80vh; overflow: auto; color: #fff; }
+.modal-dark { max-width: 400px; text-align: center; border: 1px solid var(--neon-red); background: #111; }
+.modal-title { color: var(--neon-red); margin-top: 0; border-bottom: 1px solid rgba(255, 7, 58, 0.3); padding-bottom: 10px; }
+
+/* --- GRUP & YENİ KAPI --- */
+.btn-danger-glow { background: var(--neon-red); border: 1px solid var(--neon-red); color: white; font-weight: bold; box-shadow: 0 0 10px rgba(255, 7, 58, 0.4); width: 100%; }
+.btn-danger-block { flex: 1; padding: 12px; background: var(--neon-red); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+.btn-secondary-block { flex: 1; padding: 12px; background: #333; color: white; border: 1px solid #555; border-radius: 5px; cursor: pointer; }
+.group-dashboard { display: none; padding: 14px; border-radius: 12px; margin-top: 14px; border: 1px solid var(--neon-purple); background: linear-gradient(145deg, rgba(20,20,30,0.9), rgba(0,0,0,0.95)); }
+.group-panel { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; padding: 12px; border-radius: 12px; background: rgba(0,0,0,0.18); border: 1px solid rgba(255,255,255,0.04); margin-bottom: 12px; }
+.grp-title { color: var(--neon-purple); text-align: center; border-bottom: 1px solid rgba(188,19,254,0.2); padding-bottom: 10px; }
+.blue-label { color: var(--neon-blue); font-weight: bold; display: block; margin-bottom: 10px; }
+
+/* RESPONSIVE */
+@media (max-width: 720px) {
+    .dashboard-grid { grid-template-columns: 1fr; }
+    .door-card { width: 100%; }
+    .group-split-view { grid-template-columns: 1fr; }
+    .auth-container { max-width: 340px; padding: 22px; }
+}
+
+/* ========================================= */
+/* --- YENİ LAYOUT (SIDEBAR + İÇERİK) --- */
+/* ========================================= */
+
+/* Ana Taşıyıcı: Ekranı Kaplar ve Kaydırmayı Önler */
+#main-app-layout {
+    display: flex;
+    height: 100vh;
+    width: 100%;
+    overflow: hidden; /* Sayfanın kendisi kaymaz, içerik kayar */
+    background-color: transparent;
+}
+
+/* --- SOL MENÜ (SIDEBAR) --- */
+.sidebar {
+    width: 260px;
+    background: rgba(15, 15, 20, 0.95); /* Koyu Arkaplan */
+    border-right: 1px solid rgba(0, 243, 255, 0.2); /* Neon Çizgi */
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    box-shadow: 5px 0 15px rgba(0,0,0,0.5);
+    z-index: 100;
+    backdrop-filter: blur(10px);
+    transition: transform 0.3s ease;
+}
+
+.sidebar-header {
+    text-align: center;
+    margin-bottom: 30px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    padding-bottom: 10px;
+}
+
+.sidebar-header h3 {
+    margin: 0;
+    color: #fff;
+    letter-spacing: 3px;
+    font-size: 1.4rem;
+}
+
+/* Kullanıcı Kutusu (Sidebar İçi) */
+.sidebar-user {
+    background: linear-gradient(to right, rgba(255,255,255,0.03), transparent);
+    padding: 12px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 30px;
+    border: 1px solid rgba(255,255,255,0.05);
+}
+
+.user-avatar {
+    width: 45px;
+    height: 45px;
+    background: var(--neon-blue);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #000;
+    font-size: 1.2rem;
+    box-shadow: 0 0 10px var(--neon-blue);
+}
+
+.user-details {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Menü Linkleri */
+.nav-links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    flex: 1; /* Alt kısmı doldurmak için */
+    overflow-y: auto;
+}
+
+.nav-links li {
+    padding: 14px 18px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    font-weight: 500;
+    border-left: 3px solid transparent;
+}
+
+.nav-links li:hover {
+    background: rgba(0, 243, 255, 0.08);
+    color: #fff;
+    border-left: 3px solid var(--neon-blue);
+    padding-left: 25px; /* Hover animasyonu */
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.05);
+}
+
+.nav-links li i {
+    width: 24px;
+    text-align: center;
+    font-size: 1.1rem;
+}
+
+/* Alt Kısım (Çıkış Butonu) */
+.sidebar-footer {
+    margin-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    padding-top: 20px;
+}
+
+.btn-logout {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid var(--neon-red);
+    color: var(--neon-red);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-weight: bold;
+}
+
+.btn-logout:hover {
+    background: var(--neon-red);
+    color: white;
+    box-shadow: 0 0 15px rgba(255, 7, 58, 0.4);
+}
+
+/* --- SAĞ İÇERİK ALANI (CONTENT BODY) --- */
+.content-body {
+    flex: 1; /* Kalan alanı kapla */
+    overflow-y: auto; /* Kendi içinde kaydır */
+    padding: 30px;
+    position: relative;
+    /* Scrollbar için boşluk */
+    scrollbar-width: thin; 
+    scrollbar-color: var(--neon-blue) #111;
+}
+
+/* İçerik Panelleri İçin Düzenleme */
+.panel-view {
+    animation: fadeIn 0.4s ease-in-out;
+}
+
+.panel-header {
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 15px;
+    margin-bottom: 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.panel-header h1 {
+    font-size: 1.8rem;
+    text-align: left;
+    margin: 0;
+    color: var(--text-main);
+    text-shadow: 0 0 10px rgba(0,243,255,0.3);
+}
+
+/* --- ÖZEL SCROLLBAR (WEBKIT) --- */
+.content-body::-webkit-scrollbar {
+    width: 8px;
+}
+.content-body::-webkit-scrollbar-track {
+    background: #0c0c0c; 
+}
+.content-body::-webkit-scrollbar-thumb {
+    background: #333; 
+    border-radius: 4px;
+}
+.content-body::-webkit-scrollbar-thumb:hover {
+    background: var(--neon-blue); 
+}
+
+/* --- ANİMASYON --- */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- RESPONSIVE AYARLARI GÜNCELLEME --- */
+@media (max-width: 900px) {
+    #main-app-layout {
+        flex-direction: column; /* Mobilde alt alta */
+        height: auto;
+        overflow: auto;
+    }
+    .sidebar {
+        width: 100%;
+        height: auto;
+        flex-direction: row; /* Yan yana butonlar */
+        flex-wrap: wrap;
+        align-items: center;
+        padding: 10px;
+        box-sizing: border-box;
+    }
+    .sidebar-header, .sidebar-footer, .sidebar-user {
+        display: none; /* Mobilde yer kaplamasın diye basitleştirme */
+    }
+    .nav-links {
+        display: flex;
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 5px;
+        width: 100%;
+        gap: 10px;
+    }
+    .nav-links li {
+        margin: 0;
+        padding: 10px;
+        white-space: nowrap;
+        font-size: 0.9rem;
+    }
+    .content-body {
+        padding: 15px;
+        height: auto;
+    }
+}
+
+/* google butonu için konteyner*/
+#google-btn-container {
+    width: 100%;
+    display: flex;
+    justify-content: center; 
+    align-items: center;
+    margin-top: 15px;    
+    margin-bottom: 15px; 
+    overflow: hidden;    
+}
+
+/* Google butonunun kendisi */
+#google-login-btn {
+    display: inline-block;
+    max-width: 100%; 
+}
+
+
+/* 1. Özel Tablo Tasarımı (Kullanıcılar ve Yetkiler için) */
+.custom-table-container {
+    background: var(--card-bg);
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    overflow-x: auto;
+    margin-top: 20px;
+}
+
+.custom-table {
+    width: 100%; border-collapse: collapse;
+    color: white; font-size: 0.95rem;
+}
+
+.custom-table thead tr {
+    border-bottom: 2px solid var(--neon-blue);
+    text-align: left;
+}
+
+.custom-table th {
+    padding: 15px; color: var(--neon-blue);
+    font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+}
+
+.custom-table td {
+    padding: 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.custom-table tbody tr:hover {
+    background: rgba(0, 243, 255, 0.03);
+}
+
+/* 2. Yetki Verme Modalı İçindeki Kartlar */
+.assignment-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.modal-item-card {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 10px;
+    border-radius: 6px;
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid transparent; cursor: pointer;
+}
+
+.modal-item-card:hover {
+    border-color: var(--neon-blue);
+    background: rgba(0, 243, 255, 0.1);
+}
+
+.modal-item-card input[type="checkbox"] {
+    width: 18px; height: 18px;
+    accent-color: var(--neon-blue);
+    cursor: pointer; margin: 0;
+}
+
+.modal-item-card label {
+    cursor: pointer; font-size: 0.9rem; color: #ddd; flex: 1;
+}
+
+/* 3. Özel Aksiyon Butonları (Mavi/Cyan) */
+.btn-action-cyan {
+    background: var(--neon-blue); color: #000;
+    font-weight: 800; border: none;
+    padding: 8px 20px; border-radius: 6px;
+    cursor: pointer; transition: 0.3s;
+    box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+}
+
+.btn-action-cyan:hover {
+    background: #fff; box-shadow: 0 0 20px rgba(0, 243, 255, 0.6);
+}

@@ -1,0 +1,31 @@
+video: https://www.youtube.com/watch?v=LpT901A-UVs
+
+bilgisayara python yüklenir
+python'ın olduğu klasöre gidilir bende c:\Python314
+bu klasörün konumuna göre yönetici olarak açtığımız terminalde:
+cd c:\Python314
+pip install esptool
+pip3 install esptool
+pip install setuptools
+pip3 install setuptools
+
+python -m esptool : doğru indirdiysen burada versiyon vb bilgileri görürsün
+c:\Python314\Scripts'de esptool.exe görünüyorsa iyi
+
+micropython.org'dan uygun bin dosyası indirilir, kaydedilen adres(örn desktop) kullanılacak
+
+esp'yi bağla bilgisayara, aygıt yöneticisinden com porta bak
+micropython bin dosyasını indirdiğin yere git cmd'de--> C:\Users\asligul\Desktop>
+
+flash butonuna basarken entera basıp işlemler ilerledikten sonra parmağını çekiyorsun
+python -m esptool --chip esp8266 --port COM3 erase-flash
+
+flash butonuna basarken entera basıp writing at deyince parmağını çekiyorsun
+C:\Users\asligul\Desktop>python -m esptool --chip esp8266 --port COM3 write-flash --flash-mode dio --flash-size detect 0x0 ESP8266_GENERIC-20251209-v1.27.0.bin
+
+
+
+
+
+
+

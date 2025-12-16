@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <title>KAPI YÖNETİM SİSTEMİ - PRO</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+
+    <link rel="stylesheet" href="style.css">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+    <div id="app-loader">
+        <div class="loader-spinner"></div>
+        <h3>YÜKLENİYOR...</h3>
+    </div>
+
+    <div id="auth-wrapper-container">
+        
+        <div id="panel-login" class="auth-wrapper" style="display:none;">
+            <div class="auth-container">
+                <h2 style="margin-bottom:20px;">GİRİŞ YAP</h2>
+                <input type="email" id="login-email" placeholder="E-Posta Adresi" />
+                <input type="password" id="login-password" placeholder="Şifre" />
+                <div id="google-btn-container">
+                <div id="google-login-btn"></div>
+                </div>
+                <button class="btn-primary" onclick="handleLogin()">GİRİŞ</button>
+                <span class="link" onclick="switchPanel('forgot')">Şifremi Unuttum?</span>
+                <span class="link" onclick="switchPanel('register')">Hesabın yok mu? Kayıt Ol</span>
+            </div>
+        </div>
+
+        <div id="panel-register" class="auth-wrapper" style="display:none;">
+            <div class="auth-container">
+                <h2>KAYIT OL</h2>
+                <input type="text" id="reg-name" placeholder="Ad" />
+                <input type="text" id="reg-surname" placeholder="Soyad" />
+                <input type="email" id="reg-email" placeholder="E-Posta" />
+                <input type="password" id="reg-pass" placeholder="Şifre" />
+
+<p style="color:#aaa; font-size:0.75rem; margin-top:-5px; margin-bottom:15px; text-align:left;">
+    <i class="fas fa-info-circle" style="color:var(--neon-blue);"></i> 
+    Şifre en az 6 karakter olmalı ve harf, rakam ile özel karakter (!@#$) içermelidir.
+</p>
+                <button class="btn-primary" onclick="handleRegister()">KAYIT OL</button>
+                <button class="btn-secondary" onclick="switchPanel('login')">İPTAL</button>
+            </div>
+        </div>
+
+        <div id="panel-verify" class="auth-wrapper" style="display:none;">
+            <div class="auth-container">
+                <h2>HESAP DOĞRULAMA</h2>
+                <p style="color:#ccc;">Mailinize gelen 6 haneli kodu girin.</p>
+                <input type="text" id="verify-code" placeholder="KOD (123456)" style="text-align:center; letter-spacing:5px;" />
+                <button class="btn-primary" onclick="handleVerify()">DOĞRULA</button>
+            </div>
+        </div>
+
+        <div id="panel-forgot" class="auth-wrapper" style="display:none;">
+            <div class="auth-container">
+                <h2>ŞİFRE SIFIRLAMA</h2>
+                <input type="email" id="forgot-email" placeholder="Kayıtlı e-posta adresiniz" />
+                <button class="btn-primary" onclick="handleForgot()">KOD GÖNDER</button>
+                <button class="btn-secondary" onclick="switchPanel('login')">VAZGEÇ</button>
+            </div>
+        </div>
+
+        <div id="panel-reset" class="auth-wrapper" style="display:none;">
+            <div class="auth-container">
+                <h2>YENİ ŞİFRE</h2>
+                <p style="color:#ccc;">Mailinize gelen kodu girin.</p>
+                <input type="text" id="reset-code" placeholder="Kod" style="text-align:center;" />
+                <input type="password" id="reset-pass" placeholder="Yeni Şifre" />
+                <button class="btn-primary" onclick="handleReset()">ŞİFREYİ DEĞİŞTİR</button>
+            </div>
+        </div>
+    </div> 
+    <div id="main-app-layout" style="display:none;">
+        
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h3>ALDOOR <span style="font-size:0.6rem; color:var(--neon-blue);">PRO</span></h3>
+            </div>
+            
+            <div class="sidebar-user">
+                <div class="user-avatar"><i class="fas fa-user"></i></div>
+                <div class="user-details">
+                    <span id="sidebar-user-name" style="font-weight:bold; display:block;">Yükleniyor...</span>
+                    <span id="sidebar-user-role" style="font-size:0.8rem; color:#aaa;">...</span>
+                </div>
+            </div>
+
+            <ul class="nav-links">
+                <li id="nav-btn-dashboard" onclick="switchPanel('dashboard')">
+                    <i class="fas fa-dungeon"></i> <span>Dashboard</span>
+                </li>
+                
+                <li id="nav-btn-doors" onclick="switchPanel('doors')">
+                    <i class="fas fa-door-open"></i> <span>Kapı Yönetimi</span>
+                </li>
+                
+                <li id="nav-btn-scheduler" onclick="switchPanel('scheduler')">
+                    <i class="fas fa-calendar-alt"></i> <span>Takvimleme</span>
+                </li>
+                
+                <li id="nav-btn-groups" onclick="switchPanel('groups')">
+                    <i class="fas fa-layer-group"></i> <span>Gruplar</span>
+                </li>
+                
+                <li id="nav-btn-maintenance" onclick="switchPanel('maintenance')">
+                    <i class="fas fa-tools"></i> <span>Bakım</span>
+                </li>
+                
+                <li id="nav-btn-assignments" onclick="switchPanel('assignments')">
+                    <i class="fas fa-id-card-alt"></i> <span>Kapı Atama</span>
+                </li>
+                
+                <li id="nav-btn-users" onclick="switchPanel('users')">
+                    <i class="fas fa-users-cog"></i> <span>Kullanıcılar</span>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <button class="btn-logout" onclick="doSignOut()">
+                    <i class="fas fa-sign-out-alt"></i> ÇIKIŞ YAP
+                </button>
+            </div>
+        </nav>
+
+        <div class="content-body">
+            
+            <div id="users-panel" class="panel-view" style="display:none;">
+                <div class="panel-header">
+                    <h1><i class="fas fa-users-cog"></i> KULLANICI YETKİLENDİRME</h1>
+                </div>
+                
+                <div style="background:var(--card-bg); padding:20px; border-radius:12px; border:1px solid rgba(255,255,255,0.05);">
+                    <div style="margin-bottom:15px; display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:var(--text-muted); font-size:0.9rem;">Sistemdeki kayıtlı kullanıcıların rollerini buradan değiştirebilirsiniz.</span>
+                        <button class="btn-primary" onclick="fetchUsersData()" style="padding:8px 15px; font-size:0.85rem;"><i class="fas fa-sync"></i> YENİLE</button>
+                    </div>
+
+                    <div style="overflow-x:auto;">
+                        <table id="users-table" style="width:100%; border-collapse: collapse; color: white; font-size:0.95rem;">
+                            <thead>
+                               <tr style="border-bottom: 2px solid var(--neon-purple); text-align:left;">
+                               <th style="padding:12px;">ID</th>
+                               <th style="padding:12px;">AD SOYAD</th>
+                               <th style="padding:12px;">E-POSTA</th>
+                               <th style="padding:12px;">MEVCUT ROL</th>
+    
+                               <th style="padding:12px; text-align:center;">DURUM</th> 
+                               <th style="padding:12px;">YENİ ROL</th>
+                               <th style="padding:12px; text-align:center;">İŞLEM</th>
+                               </tr>
+                            </thead>
+                            <tbody id="users-table-body">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="assignments-panel" class="panel-view" style="display:none;">
+                <div class="panel-header">
+                    <h1><i class="fas fa-id-card-alt"></i> KAPI YETKİLENDİRME LİSTESİ</h1>
+                </div>
+
+                <div class="custom-table-container">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                        <span style="color:var(--text-muted);">Aşağıdaki tablodan kullanıcı seçerek kapı yetkisi atayabilirsiniz.</span>
+                        <button class="btn-primary" onclick="fetchAssignableUsers()">
+                            <i class="fas fa-sync"></i> LİSTEYİ YENİLE
+                        </button>
+                    </div>
+
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">ID</th>
+                                <th>AD SOYAD</th>
+                                <th>E-POSTA</th> 
+                                <th>ROL</th>
+                                <th>YETKİLİ KAPI SAYISI</th>
+                                <th style="text-align:right;">İŞLEM</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assignments-table-body">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="dashboard-panel" class="panel-view" style="display:none;">
+                <div class="panel-header">
+                    <h1><i class="fas fa-dungeon"></i> SİSTEM KONTROL PANELİ</h1>
+                </div>
+                <div class="dashboard-grid">
+                    <div class="dash-card" onclick="switchPanel('doors')">
+                        <i class="fas fa-door-open"></i><h3>KAPI YÖNETİMİ</h3><p>Canlı izleme ve kontrol</p>
+                    </div>
+                    <div class="dash-card" onclick="switchPanel('groups')">
+                        <i class="fas fa-layer-group"></i><h3>KAPI GRUPLAMA</h3><p>Bölgeleri Yönet</p>
+                    </div>
+                    <div class="dash-card" onclick="switchPanel('scheduler')">
+                        <i class="fas fa-calendar-alt"></i><h3>TAKVİMLEME</h3><p>Otomatik görev planla</p>
+                    </div>
+                    <div class="dash-card" onclick="switchPanel('maintenance')">
+                        <i class="fas fa-tools"></i><h3>BAKIM KAYITLARI</h3><p>Arıza ve Rutin Kayıtlar</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="door-management-panel" class="panel-view" style="display:none;">
+                <div class="panel-header">
+                    <h1><i class="fas fa-door-open"></i> KAPI YÖNETİMİ</h1>
+                </div>
+                
+                <div class="group-panel">
+                    <h3><i class="fas fa-filter"></i> FİLTRE VE İŞLEM</h3>
+                    <div class="group-controls" style="flex:1;">
+                        <div style="min-width:150px;">
+                            <label>HEDEF TÜRÜ</label>
+                            <select id="mgmt-target-type" onchange="updateMgmtTargetSelect(); updateAllDoorStatuses();">
+                                <option value="all">TÜM TESİS</option>
+                                <option value="group">GRUP SEÇ</option>
+                                <option value="door">KAPI SEÇ</option>
+                            </select>
+                        </div>
+                        <div style="min-width:150px;">
+                            <label>HEDEF SEÇİMİ</label>
+                            <select id="mgmt-target-id" onchange="updateAllDoorStatuses()"><option value="all">Tümü</option></select>
+                        </div>
+                        <div id="report-buttons-area" style="display:none; padding-top:22px;">
+                            <button class="btn-report" onclick="downloadHistory('pdf')"><i class="fas fa-file-pdf"></i> PDF</button>
+                            <button class="btn-report" onclick="downloadHistory('xml')"><i class="fas fa-file-code"></i> XML</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="group-action-dashboard" class="group-dashboard">
+                    <h3 class="grp-title"><i class="fas fa-network-wired"></i> GRUP YÖNETİMİ: <span id="selected-group-title">-</span></h3>
+                    <div class="group-split-view">
+                        <div>
+                            <label>GRUP ÜYELERİ</label>
+                            <div id="group-members-container" class="group-members-list"></div>
+                        </div>
+                        <div class="bulk-control-box">
+                            <label class="blue-label">TOPLU AYAR PANELİ</label>
+                            <select id="grp-bulk-mode-select" onchange="updateGroupBulkSettingsUI()">
+                                <option value="1">OTOMATİK MOD</option>
+                                <option value="2">MANUEL MOD</option>
+                                <option value="3">SERBEST MOD</option>
+                                <option value="4">PASİF MOD</option>
+                                <option value="5">TEST MODU</option>
+                            </select>
+                            <div id="grp-bulk-dynamic-settings"></div>
+                            <button class="btn-apply-group" onclick="applyGroupBulkActionWithSettings()">TOPLU UYGULA</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="door-list" class="door-list" style="margin-top:20px;"></div>
+            </div>
+
+            <div id="scheduler-panel" class="panel-view" style="display:none;">
+                <div class="panel-header">
+                    <h1><i class="fas fa-calendar-alt"></i> TAKVİMLEME</h1>
+                </div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                    <div style="flex:1; min-width:280px;">
+                        <div style="background:var(--card-bg); padding:12px; border-radius:10px;">
+                            <label>HEDEF TÜR</label>
+                            <select id="sched-target-type" onchange="updateTargetSelect()"><option value="door">KAPI</option><option value="group">GRUP</option></select>
+                            <label>HEDEF</label>
+                            <select id="sched-target-id"></select>
+                            <label>MOD</label>
+                            <select id="sched-mode" onchange="updateSchedulerSettingsUI()">
+                                <option value="1">OTOMATİK</option>
+                                <option value="2">MANUEL</option>
+                                <option value="3">SERBEST</option>
+                                <option value="4">PASİF</option>
+                                <option value="5">TEST</option>
+                            </select>
+                            <div id="sched-dynamic-settings" style="margin-top:10px;"></div>
+                            
+                            <label>Tek Sefer mi / Tekrar</label>
+                            <select id="sched-recur-type" onchange="toggleRecurrenceUI()">
+                                <option value="none">Tek Sefer</option>
+                                <option value="weekly">Haftalık</option>
+                            </select>
+
+                            <div id="sched-standard-dates" style="display:flex; gap:6px; margin-top:8px;">
+                                <input type="datetime-local" id="sched-start" />
+                                <input type="datetime-local" id="sched-end" />
+                            </div>
+
+                            <div id="sched-recurrence-options" style="display:none; gap:6px; margin-top:8px;">
+                                <select id="sched-recur-day-week">
+                                    <option value="1">Pazartesi</option><option value="2">Salı</option><option value="3">Çarşamba</option><option value="4">Perşembe</option>
+                                    <option value="5">Cuma</option><option value="6">Cumartesi</option><option value="7">Pazar</option>
+                                </select>
+                                <input id="sched-time-start" type="time" />
+                                <input id="sched-time-end" type="time" />
+                            </div>
+                            <button class="btn-primary" onclick="addSchedule()" style="margin-top:10px;">Zamanlama Ekle</button>
+                        </div>
+                    </div>
+                    <div style="flex:1; min-width:320px;"><div id="schedule-list"></div></div>
+                </div>
+            </div>
+
+            <div id="group-management-panel" class="panel-view" style="display:none;">
+                <div class="panel-header">
+                    <h1><i class="fas fa-layer-group"></i> GRUP YÖNETİMİ</h1>
+                </div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                    <div style="flex:1; min-width:300px;">
+                        <div class="group-panel">
+                            <div style="flex:1;">
+                                <label>İŞLEM</label>
+                                <select id="group-select-action" onchange="toggleGroupInput()">
+                                    <option value="new">Yeni Grup Oluştur</option>
+                                </select>
+                                <div id="new-group-input-container" style="display:block; margin-top:8px;">
+                                    <input id="new-group-name" type="text" placeholder="Yeni grup adı" />
+                                </div>
+                                <button id="btn-save-group" class="btn-primary" style="margin-top:8px; width:100%;" onclick="saveGroupChanges()">GRUP OLUŞTUR</button>
+                            </div>
+                        </div>
+                        <div id="superadmin-controls" style="display:none; margin-top:15px; margin-bottom:15px; text-align:center;">
+                            <button class="btn-primary btn-danger-glow" onclick="addNewDoorUI()">
+                                <i class="fas fa-plus-circle"></i> YENİ KAPI EKLE
+                            </button>
+                        </div>
+                        <div id="group-selection-list" style="margin-top:12px;"></div>
+                    </div>
+                    <div style="flex:1; min-width:320px;"><div id="existing-groups-list"></div></div>
+                </div>
+            </div>
+
+            <div id="maintenance-panel" class="panel-view" style="display:none;">
+                <div class="panel-header">
+                    <h1><i class="fas fa-tools"></i> BAKIM KAYITLARI</h1>
+                </div>
+                <div id="maintenance-door-list" style="display:flex; gap:12px; flex-wrap:wrap;"></div>
+            </div>
+
+        </div> 
+    </div> 
+
+    <div id="log-modal" class="modal">
+        <div class="modal-content" id="log-content"></div>
+    </div>
+
+    <div id="add-door-modal" class="modal">
+        <div class="modal-content modal-dark">
+            <h3 class="modal-title"><i class="fas fa-plus-circle"></i> YENİ KAPI EKLE</h3>
+            <div style="text-align: left; margin-top: 20px;">
+                <label>Kapı İsmi</label>
+                <input type="text" id="new-door-name-input" placeholder="Örn: Depo Girişi" />
+                <label>IP Adresi</label>
+                <input type="text" id="new-door-ip-input" placeholder="Örn: 192.168.1.50" />
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 25px;">
+                <button onclick="saveNewDoorFromModal()" class="btn-danger-block">KAYDET</button>
+                <button onclick="closeAddDoorModal()" class="btn-secondary-block">İPTAL</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="assignment-modal" class="modal">
+        <div class="modal-content" style="max-width:500px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--neon-blue); padding-bottom:10px; margin-bottom:15px;">
+                <h3 style="margin:0; color:var(--neon-blue);">YETKİ DÜZENLE</h3>
+                <span onclick="closeAssignmentModal()" style="cursor:pointer; font-size:1.5rem;">&times;</span>
+            </div>
+            
+            <p style="color:#aaa; font-size:0.9rem;">
+                Kullanıcı: <strong id="modal-user-name" style="color:white;">-</strong>
+            </p>
+
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <label style="color:var(--neon-purple); font-size:0.8rem;">ERİŞİM İZNİ VERİLECEK KAPILAR</label>
+                <button type="button" onclick="toggleAllModalCheckboxes()" style="background:none; border:none; color:var(--neon-blue); cursor:pointer; font-size:0.8rem;">Tümünü Seç</button>
+            </div>
+
+            <div id="modal-door-list" class="assignment-grid" style="max-height:300px; overflow-y:auto; border:1px solid rgba(255,255,255,0.1); padding:10px; border-radius:8px;">
+                </div>
+
+            <div style="margin-top:20px; display:flex; gap:10px;">
+                <button class="btn-primary" style="flex:1;" onclick="saveAssignmentsFromModal()">KAYDET</button>
+                <button class="btn-secondary" style="flex:1;" onclick="closeAssignmentModal()">İPTAL</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
